@@ -7,289 +7,60 @@
 <title>EasyRYTP</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-–bg: #0a0a0a;
-–surface: #111;
-–border: #222;
-–accent: #e8ff00;
-–accent2: #ff3c3c;
-–text: #f0f0f0;
-–muted: #555;
-–frozen: #00c8ff;
-}
-
-body {
-background: var(–bg);
-color: var(–text);
-font-family: ‘Space Mono’, monospace;
-height: 100vh;
-display: flex;
-flex-direction: column;
-overflow: hidden;
-user-select: none;
-}
-
-header {
-display: flex;
-align-items: center;
-justify-content: space-between;
-padding: 12px 24px;
-border-bottom: 1px solid var(–border);
-background: #0d0d0d;
-}
-
-.logo {
-font-family: ‘Bebas Neue’, sans-serif;
-font-size: 28px;
-letter-spacing: 4px;
-color: var(–accent);
-text-shadow: 0 0 20px rgba(232,255,0,0.4);
-}
-
-.logo span { color: var(–accent2); }
-
-.status-bar {
-display: flex;
-gap: 16px;
-align-items: center;
-font-size: 11px;
-color: var(–muted);
-}
-
-.rec-dot {
-width: 8px; height: 8px;
-border-radius: 50%;
-background: var(–accent2);
-display: none;
-animation: pulse 1s infinite;
-}
-.rec-dot.active { display: block; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
-
-#status-text { font-size: 11px; color: var(–muted); }
-
-.main {
-flex: 1;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-padding: 16px;
-gap: 16px;
-overflow: hidden;
-}
-
-.drop-zone {
-width: 100%;
-max-width: 800px;
-height: 200px;
-border: 2px dashed var(–border);
-border-radius: 4px;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-gap: 8px;
-cursor: pointer;
-transition: border-color 0.2s, background 0.2s;
-position: relative;
-}
-.drop-zone:hover, .drop-zone.drag-over {
-border-color: var(–accent);
-background: rgba(232,255,0,0.03);
-}
-.drop-zone .icon { font-size: 36px; }
-.drop-zone p { font-size: 13px; color: var(–muted); }
-.drop-zone p span { color: var(–accent); cursor: pointer; }
-#file-input { display: none; }
-
-.player-section {
-display: none;
-flex-direction: column;
-align-items: center;
-gap: 12px;
-width: 100%;
-max-width: 800px;
-}
-.player-section.active { display: flex; }
-
-.video-wrap {
-width: 100%;
-position: relative;
-background: #000;
-border-radius: 4px;
-overflow: hidden;
-border: 1px solid var(–border);
-}
-
-#video {
-width: 100%;
-max-height: 340px;
-display: block;
-object-fit: contain;
-}
-
-.freeze-overlay {
-position: absolute;
-inset: 0;
-display: none;
-align-items: center;
-justify-content: center;
-background: rgba(0,200,255,0.08);
-border: 2px solid var(–frozen);
-pointer-events: none;
-}
-.freeze-overlay.active { display: flex; }
-.freeze-label {
-font-family: ‘Bebas Neue’, sans-serif;
-font-size: 48px;
-letter-spacing: 8px;
-color: var(–frozen);
-text-shadow: 0 0 30px var(–frozen);
-animation: flicker 0.1s infinite;
-}
-@keyframes flicker { 0%,100%{opacity:1} 50%{opacity:0.85} }
-
-/* Controls */
-.controls {
-display: flex;
-align-items: center;
-gap: 12px;
-width: 100%;
-}
-
-.time-display {
-font-size: 11px;
-color: var(–muted);
-white-space: nowrap;
-min-width: 90px;
-text-align: center;
-}
-
-/* Scrubber */
-.scrubber-wrap {
-flex: 1;
-position: relative;
-height: 36px;
-display: flex;
-align-items: center;
-cursor: ew-resize;
-}
-
-.scrubber-track {
-width: 100%;
-height: 6px;
-background: var(–surface);
-border-radius: 3px;
-position: relative;
-border: 1px solid var(–border);
-}
-
-.scrubber-fill {
-height: 100%;
-background: var(–accent);
-border-radius: 3px;
-width: 0%;
-position: relative;
-transition: none;
-}
-
-.scrubber-handle {
-position: absolute;
-top: 50%;
-width: 16px;
-height: 16px;
-background: var(–accent);
-border-radius: 50%;
-transform: translate(-50%, -50%);
-left: 0%;
-box-shadow: 0 0 10px rgba(232,255,0,0.6);
-transition: none;
-}
-
-/* Direction indicator */
-.dir-indicator {
-font-size: 18px;
-min-width: 28px;
-text-align: center;
-color: var(–muted);
-transition: color 0.1s;
-}
-.dir-indicator.fwd { color: var(–accent); }
-.dir-indicator.bwd { color: var(–accent2); }
-
-/* Buttons row */
-.btn-row {
-display: flex;
-gap: 10px;
-align-items: center;
-}
-
-.btn {
-font-family: ‘Space Mono’, monospace;
-font-size: 11px;
-letter-spacing: 1px;
-padding: 8px 16px;
-border: 1px solid var(–border);
-background: var(–surface);
-color: var(–text);
-cursor: pointer;
-border-radius: 2px;
-text-transform: uppercase;
-transition: all 0.15s;
-}
-.btn:hover { border-color: var(–accent); color: var(–accent); }
-
-.btn-freeze {
-border-color: var(–frozen);
-color: var(–frozen);
-}
-.btn-freeze:hover, .btn-freeze.active {
-background: rgba(0,200,255,0.1);
-color: var(–frozen);
-border-color: var(–frozen);
-box-shadow: 0 0 12px rgba(0,200,255,0.3);
-}
-
-.btn-finish {
-border-color: var(–accent);
-color: var(–accent);
-}
-.btn-finish:hover {
-background: rgba(232,255,0,0.08);
-box-shadow: 0 0 12px rgba(232,255,0,0.3);
-}
-
-.btn-reset { color: var(–muted); font-size: 10px; }
-
-/* Recorded frames counter */
-.frames-info {
-font-size: 10px;
-color: var(–muted);
-text-align: center;
-}
-
-/* Speed indicator */
-.speed-meter {
-display: flex;
-gap: 3px;
-align-items: flex-end;
-height: 20px;
-}
-.speed-bar {
-width: 4px;
-background: var(–border);
-border-radius: 1px;
-transition: background 0.1s, height 0.1s;
-}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a; --surface: #111; --border: #222;
+    --accent: #e8ff00; --accent2: #ff3c3c; --text: #f0f0f0;
+    --muted: #555; --frozen: #00c8ff;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Mono', monospace; height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--border); background: #0d0d0d; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 4px; color: var(--accent); text-shadow: 0 0 20px rgba(232,255,0,0.4); }
+  .logo span { color: var(--accent2); }
+  .status-bar { display: flex; gap: 16px; align-items: center; font-size: 11px; color: var(--muted); }
+  .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); display: none; animation: pulse 1s infinite; }
+  .rec-dot.active { display: block; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 16px; overflow: hidden; }
+  .drop-zone { width: 100%; max-width: 820px; height: 200px; border: 2px dashed var(--border); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: border-color .2s, background .2s; }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(232,255,0,0.03); }
+  .drop-zone .icon { font-size: 36px; }
+  .drop-zone p { font-size: 13px; color: var(--muted); }
+  .drop-zone p span { color: var(--accent); cursor: pointer; }
+  #file-input { display: none; }
+  .player-section { display: none; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 820px; }
+  .player-section.active { display: flex; }
+  .video-wrap { width: 100%; position: relative; background: #000; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+  #video { width: 100%; max-height: 340px; display: block; object-fit: contain; }
+  .freeze-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,200,255,0.08); border: 2px solid var(--frozen); pointer-events: none; }
+  .freeze-overlay.active { display: flex; }
+  .freeze-label { font-family: 'Bebas Neue', sans-serif; font-size: 48px; letter-spacing: 8px; color: var(--frozen); text-shadow: 0 0 30px var(--frozen); }
+  .controls { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .time-display { font-size: 11px; color: var(--muted); white-space: nowrap; min-width: 90px; text-align: center; }
+  .scrubber-wrap { flex: 1; position: relative; height: 36px; display: flex; align-items: center; cursor: ew-resize; touch-action: none; }
+  .scrubber-track { width: 100%; height: 6px; background: var(--surface); border-radius: 3px; position: relative; border: 1px solid var(--border); }
+  .scrubber-fill { height: 100%; background: var(--accent); border-radius: 3px; width: 0%; }
+  .scrubber-handle { position: absolute; top: 50%; width: 16px; height: 16px; background: var(--accent); border-radius: 50%; transform: translate(-50%, -50%); left: 0%; box-shadow: 0 0 10px rgba(232,255,0,0.6); }
+  .dir-indicator { font-size: 18px; min-width: 28px; text-align: center; color: var(--muted); transition: color .1s; }
+  .dir-indicator.fwd { color: var(--accent); }
+  .dir-indicator.bwd { color: var(--accent2); }
+  .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .btn { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px; padding: 8px 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; border-radius: 2px; text-transform: uppercase; transition: all .15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-freeze { border-color: var(--frozen); color: var(--frozen); }
+  .btn-freeze:hover, .btn-freeze.active { background: rgba(0,200,255,0.1); color: var(--frozen); border-color: var(--frozen); box-shadow: 0 0 12px rgba(0,200,255,0.3); }
+  .btn-finish { border-color: var(--accent); color: var(--accent); }
+  .btn-finish:hover { background: rgba(232,255,0,0.08); box-shadow: 0 0 12px rgba(232,255,0,0.3); }
+  .btn-reset { color: var(--muted); font-size: 10px; }
+  .frames-info { font-size: 10px; color: var(--muted); }
+  .loading-bar { width: 100%; max-width: 820px; display: none; flex-direction: column; gap: 8px; align-items: center; }
+  .loading-bar.active { display: flex; }
+  .loading-label { font-size: 11px; color: var(--muted); }
+  .loading-track { width: 100%; height: 4px; background: var(--surface); border-radius: 2px; border: 1px solid var(--border); }
+  .loading-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width .15s; }
 </style>
-
 </head>
 <body>
-
 <header>
   <div class="logo">Easy<span>R</span>YTP</div>
   <div class="status-bar">
@@ -299,7 +70,6 @@ transition: background 0.1s, height 0.1s;
 </header>
 
 <div class="main">
-  <!-- Drop zone -->
   <div class="drop-zone" id="drop-zone">
     <div class="icon">🎬</div>
     <p>Перетащите видео сюда или <span onclick="document.getElementById('file-input').click()">выберите файл</span></p>
@@ -307,296 +77,414 @@ transition: background 0.1s, height 0.1s;
     <input type="file" id="file-input" accept="video/*">
   </div>
 
-  <!-- Player -->
+  <div class="loading-bar" id="loading-bar">
+    <div class="loading-label" id="loading-label">декодируем аудио...</div>
+    <div class="loading-track" style="width:100%"><div class="loading-fill" id="loading-fill"></div></div>
+  </div>
 
   <div class="player-section" id="player-section">
     <div class="video-wrap">
-      <video id="video" preload="auto"></video>
+      <video id="video" preload="auto" muted></video>
       <div class="freeze-overlay" id="freeze-overlay">
         <div class="freeze-label">ЗАМОРОЖЕНО</div>
       </div>
     </div>
-
-```
-<div class="controls">
-  <div class="dir-indicator" id="dir-ind">—</div>
-  <div class="time-display" id="time-display">0.00 / 0.00</div>
-  <div class="scrubber-wrap" id="scrubber-wrap">
-    <div class="scrubber-track">
-      <div class="scrubber-fill" id="scrubber-fill"></div>
-      <div class="scrubber-handle" id="scrubber-handle"></div>
+    <div class="controls">
+      <div class="dir-indicator" id="dir-ind">—</div>
+      <div class="time-display" id="time-display">0.00 / 0.00</div>
+      <div class="scrubber-wrap" id="scrubber-wrap">
+        <div class="scrubber-track">
+          <div class="scrubber-fill" id="scrubber-fill"></div>
+          <div class="scrubber-handle" id="scrubber-handle"></div>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-freeze" id="btn-freeze">❄ Заморозить</button>
+      <button class="btn btn-finish" id="btn-finish">⬇ Скачать запись</button>
+      <button class="btn btn-reset" id="btn-reset">↺ Новое видео</button>
+      <div class="frames-info" id="frames-info">кадров записано: 0</div>
     </div>
   </div>
 </div>
 
-<div class="btn-row">
-  <button class="btn btn-freeze" id="btn-freeze">❄ Заморозить</button>
-  <button class="btn btn-finish" id="btn-finish">⬇ Скачать запись</button>
-  <button class="btn btn-reset" id="btn-reset">↺ Новое видео</button>
-  <div class="frames-info" id="frames-info">кадров записано: 0</div>
-</div>
-```
-
-  </div>
-</div>
-
 <script>
-const video = document.getElementById('video');
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
-const playerSection = document.getElementById('player-section');
-const scrubberWrap = document.getElementById('scrubber-wrap');
-const scrubberFill = document.getElementById('scrubber-fill');
-const scrubberHandle = document.getElementById('scrubber-handle');
-const timeDisplay = document.getElementById('time-display');
-const dirInd = document.getElementById('dir-ind');
-const recDot = document.getElementById('rec-dot');
-const statusText = document.getElementById('status-text');
-const freezeOverlay = document.getElementById('freeze-overlay');
-const btnFreeze = document.getElementById('btn-freeze');
-const btnFinish = document.getElementById('btn-finish');
-const btnReset = document.getElementById('btn-reset');
-const framesInfo = document.getElementById('frames-info');
+const video       = document.getElementById('video');
+const dropZone    = document.getElementById('drop-zone');
+const fileInput   = document.getElementById('file-input');
+const playerSec   = document.getElementById('player-section');
+const scrubWrap   = document.getElementById('scrubber-wrap');
+const scrubFill   = document.getElementById('scrubber-fill');
+const scrubHandle = document.getElementById('scrubber-handle');
+const timeDisp    = document.getElementById('time-display');
+const dirInd      = document.getElementById('dir-ind');
+const recDot      = document.getElementById('rec-dot');
+const statusTxt   = document.getElementById('status-text');
+const freezeOvl   = document.getElementById('freeze-overlay');
+const btnFreeze   = document.getElementById('btn-freeze');
+const btnFinish   = document.getElementById('btn-finish');
+const btnReset    = document.getElementById('btn-reset');
+const framesInfo  = document.getElementById('frames-info');
+const loadingBar  = document.getElementById('loading-bar');
+const loadingFill = document.getElementById('loading-fill');
+const loadingLbl  = document.getElementById('loading-label');
 
+// ── state ──
+let isFrozen   = false;
 let isDragging = false;
-let isFrozen = false;
-let lastX = 0;
-let lastPercent = 0;
+let lastX      = 0;
+let scrubDir   = 1;  // 1 = forward, -1 = backward
 
-// Recording
+// ── Web Audio ──
+let audioCtx   = null;
+let audioBuffer = null;
+let gainNode   = null;
+let destNode   = null;  // MediaStreamDestination (for recording)
+let curSource  = null;  // active AudioBufferSourceNode
+
+// ── Recording ──
+let recCanvas     = null;
+let recCtx        = null;
 let mediaRecorder = null;
-let recordedChunks = [];
-let offscreen = null;
-let offCtx = null;
-let recCanvas = null;
-let recCtx = null;
-let recStream = null;
-let isRecording = false;
-let animFrameId = null;
-let recordedFramesCount = 0;
+let recChunks     = [];
+let isRecording   = false;
+let drawRafId     = null;
+let recFrames     = 0;
 
-// --- FILE LOAD ---
-function loadVideo(file) {
-  const url = URL.createObjectURL(file);
-  video.src = url;
+// ──────────────────────────────────────────────────────────────
+// FILE LOAD
+// ──────────────────────────────────────────────────────────────
+function loadFile(file) {
+  dropZone.style.display = 'none';
+  loadingBar.classList.add('active');
+  loadingLbl.textContent = 'читаем файл...';
+  loadingFill.style.width = '5%';
+
+  const objURL = URL.createObjectURL(file);
+  video.src = objURL;
+  video.muted = true;
   video.load();
-  video.addEventListener('loadedmetadata', () => {
-    video.currentTime = 0;
-    video.pause();
-    dropZone.style.display = 'none';
-    playerSection.classList.add('active');
-    statusText.textContent = 'готово — тащи шкалу';
-    updateScrubber();
-    setupRecording();
-  }, { once: true });
+
+  const reader = new FileReader();
+  reader.onprogress = e => {
+    if (e.lengthComputable)
+      loadingFill.style.width = (5 + 45 * e.loaded / e.total) + '%';
+  };
+  reader.onload = async () => {
+    loadingLbl.textContent = 'декодируем аудио...';
+    loadingFill.style.width = '55%';
+
+    try {
+      audioCtx  = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+      gainNode  = audioCtx.createGain();
+      gainNode.gain.value = 1;
+      destNode  = audioCtx.createMediaStreamDestination();
+      gainNode.connect(audioCtx.destination);  // слышно на сайте
+      gainNode.connect(destNode);              // пишется в запись
+
+      audioBuffer = await audioCtx.decodeAudioData(reader.result.slice(0));
+      loadingFill.style.width = '90%';
+    } catch (err) {
+      console.warn('Audio decode failed:', err);
+      audioBuffer = null;
+    }
+
+    video.addEventListener('loadedmetadata', () => {
+      loadingFill.style.width = '100%';
+      setTimeout(() => {
+        loadingBar.classList.remove('active');
+        playerSec.classList.add('active');
+        statusTxt.textContent = 'готово — тащи шкалу';
+        video.currentTime = 0;
+        video.pause();
+        updateScrubber();
+        setupRecording();
+      }, 200);
+    }, { once: true });
+  };
+  reader.readAsArrayBuffer(file);
 }
 
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('drag-over');
-  if (e.dataTransfer.files[0]) loadVideo(e.dataTransfer.files[0]);
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
 });
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadVideo(fileInput.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
 
-// --- SCRUBBER ---
+// ──────────────────────────────────────────────────────────────
+// SCRUBBER
+// ──────────────────────────────────────────────────────────────
 function updateScrubber() {
   if (!video.duration) return;
   const pct = (video.currentTime / video.duration) * 100;
-  scrubberFill.style.width = pct + '%';
-  scrubberHandle.style.left = pct + '%';
-  timeDisplay.textContent = fmt(video.currentTime) + ' / ' + fmt(video.duration);
+  scrubFill.style.width  = pct + '%';
+  scrubHandle.style.left = pct + '%';
+  timeDisp.textContent   = fmt(video.currentTime) + ' / ' + fmt(video.duration);
 }
 
 function fmt(s) {
-  const m = Math.floor(s / 60);
+  const m   = Math.floor(s / 60);
   const sec = (s % 60).toFixed(2).padStart(5, '0');
   return m + ':' + sec;
 }
 
-scrubberWrap.addEventListener('mousedown', startScrub);
-scrubberWrap.addEventListener('touchstart', e => startScrub(e.touches[0]), { passive: true });
+scrubWrap.addEventListener('mousedown', e => startDrag(e.clientX));
+scrubWrap.addEventListener('touchstart', e => startDrag(e.touches[0].clientX), { passive: true });
+window.addEventListener('mousemove', e => { if (isDragging) onDrag(e.clientX); });
+window.addEventListener('touchmove', e => { if (isDragging) onDrag(e.touches[0].clientX); }, { passive: true });
+window.addEventListener('mouseup',   () => { if (isDragging) endDrag(); });
+window.addEventListener('touchend',  () => { if (isDragging) endDrag(); });
 
-function startScrub(e) {
+function startDrag(x) {
   if (isFrozen) return;
   isDragging = true;
-  lastX = e.clientX;
-  lastPercent = video.currentTime / video.duration;
-  scrubTo(e.clientX);
-  startRecordingSession();
+  lastX = x;
+  resumeAudioCtx();
+  applyPosition(x);
+  startRecSession();
 }
 
-window.addEventListener('mousemove', e => { if (isDragging) scrubContinue(e.clientX); });
-window.addEventListener('touchmove', e => { if (isDragging) scrubContinue(e.touches[0].clientX); }, { passive: true });
-
-window.addEventListener('mouseup', stopScrub);
-window.addEventListener('touchend', stopScrub);
-
-function scrubContinue(x) {
+function onDrag(x) {
   if (!isDragging || isFrozen) return;
   const dx = x - lastX;
   lastX = x;
-
-  // Direction indicator
-  if (dx > 0) { dirInd.textContent = '▶'; dirInd.className = 'dir-indicator fwd'; }
-  else if (dx < 0) { dirInd.textContent = '◀'; dirInd.className = 'dir-indicator bwd'; }
-  else { dirInd.textContent = '—'; dirInd.className = 'dir-indicator'; }
-
-  scrubTo(x);
+  if      (dx > 0) { scrubDir =  1; dirInd.textContent = '▶'; dirInd.className = 'dir-indicator fwd'; }
+  else if (dx < 0) { scrubDir = -1; dirInd.textContent = '◀'; dirInd.className = 'dir-indicator bwd'; }
+  applyPosition(x);
 }
 
-function scrubTo(x) {
-  const rect = scrubberWrap.getBoundingClientRect();
-  const pct = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+function endDrag() {
+  isDragging = false;
+  dirInd.textContent = '—'; dirInd.className = 'dir-indicator';
+  killSource();
+  stopRecSession();
+}
+
+function applyPosition(clientX) {
+  const rect = scrubWrap.getBoundingClientRect();
+  const pct  = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   video.currentTime = pct * video.duration;
   updateScrubber();
+  playSnippet(video.currentTime, scrubDir);
 }
 
-function stopScrub() {
-  if (!isDragging) return;
-  isDragging = false;
-  dirInd.textContent = '—';
-  dirInd.className = 'dir-indicator';
-  stopRecordingSession();
+// ──────────────────────────────────────────────────────────────
+// AUDIO ENGINE
+// ──────────────────────────────────────────────────────────────
+function resumeAudioCtx() {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 
-// --- FREEZE ---
+function killSource() {
+  if (curSource) {
+    try { curSource.stop(0); } catch(e) {}
+    curSource.disconnect();
+    curSource = null;
+  }
+}
+
+// Play a ~120ms snippet forward or reversed around `videoTime`
+function playSnippet(videoTime, dir) {
+  if (!audioCtx || !audioBuffer) return;
+  killSource();
+
+  const SNIPPET = 0.12; // seconds
+  const sr      = audioBuffer.sampleRate;
+  const numCh   = audioBuffer.numberOfChannels;
+
+  if (dir >= 0) {
+    // Forward — just use the original buffer with offset
+    const offset = Math.max(0, Math.min(audioBuffer.duration - SNIPPET, videoTime));
+    curSource = audioCtx.createBufferSource();
+    curSource.buffer = audioBuffer;
+    curSource.connect(gainNode);
+    curSource.start(0, offset, SNIPPET);
+  } else {
+    // Backward — build reversed mini-buffer
+    const endSample   = Math.floor(videoTime * sr);
+    const startSample = Math.max(0, endSample - Math.floor(SNIPPET * sr));
+    const len = endSample - startSample;
+    if (len <= 0) return;
+
+    const revBuf = audioCtx.createBuffer(numCh, len, sr);
+    for (let ch = 0; ch < numCh; ch++) {
+      const src = audioBuffer.getChannelData(ch);
+      const dst = revBuf.getChannelData(ch);
+      for (let i = 0; i < len; i++) dst[i] = src[endSample - 1 - i] || 0;
+    }
+    curSource = audioCtx.createBufferSource();
+    curSource.buffer = revBuf;
+    curSource.connect(gainNode);
+    curSource.start(0);
+  }
+}
+
+// Freeze: loop a tiny ~40ms slice (stutter / ии-эффект)
+let freezeSource = null;
+
+function startFreezeAudio() {
+  if (!audioCtx || !audioBuffer) return;
+  resumeAudioCtx();
+
+  const sr    = audioBuffer.sampleRate;
+  const numCh = audioBuffer.numberOfChannels;
+  const t     = Math.max(0, Math.min(audioBuffer.duration - 0.05, video.currentTime));
+  const start = Math.floor(t * sr);
+  const len   = Math.floor(0.04 * sr); // 40ms
+
+  const sliceBuf = audioCtx.createBuffer(numCh, len, sr);
+  for (let ch = 0; ch < numCh; ch++) {
+    const src = audioBuffer.getChannelData(ch);
+    const dst = sliceBuf.getChannelData(ch);
+    for (let i = 0; i < len; i++) dst[i] = src[start + i] || 0;
+  }
+
+  freezeSource = audioCtx.createBufferSource();
+  freezeSource.buffer = sliceBuf;
+  freezeSource.loop = true;
+  freezeSource.connect(gainNode);
+  freezeSource.start(0);
+}
+
+function stopFreezeAudio() {
+  if (freezeSource) {
+    try { freezeSource.stop(0); } catch(e) {}
+    freezeSource.disconnect();
+    freezeSource = null;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// FREEZE BUTTON
+// ──────────────────────────────────────────────────────────────
 btnFreeze.addEventListener('click', () => {
+  if (!audioCtx) return;
   if (isFrozen) {
     isFrozen = false;
-    freezeOverlay.classList.remove('active');
+    freezeOvl.classList.remove('active');
     btnFreeze.classList.remove('active');
     btnFreeze.textContent = '❄ Заморозить';
-    statusText.textContent = 'разморожено';
-    stopFreezeRecord();
+    statusTxt.textContent = 'разморожено';
+    stopFreezeAudio();
+    stopRecSession();
   } else {
+    if (isDragging) endDrag(); // cancel drag first
     isFrozen = true;
-    freezeOverlay.classList.add('active');
+    freezeOvl.classList.add('active');
     btnFreeze.classList.add('active');
     btnFreeze.textContent = '🔥 Разморозить';
-    statusText.textContent = 'ЗАМОРОЖЕНО';
-    startFreezeRecord();
+    statusTxt.textContent = 'ЗАМОРОЖЕНО';
+    startFreezeAudio();
+    startRecSession(); // freeze frames записываются
   }
 });
 
-// --- RECORDING ---
+// ──────────────────────────────────────────────────────────────
+// RECORDING
+// ──────────────────────────────────────────────────────────────
 function setupRecording() {
   recCanvas = document.createElement('canvas');
-  recCanvas.width = video.videoWidth || 1280;
+  recCanvas.width  = video.videoWidth  || 1280;
   recCanvas.height = video.videoHeight || 720;
   recCtx = recCanvas.getContext('2d');
-  recStream = recCanvas.captureStream(30);
-  recordedChunks = [];
-  recordedFramesCount = 0;
 
-  const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4']
+  const canvasStream = recCanvas.captureStream(30);
+  const tracks = [...canvasStream.getTracks()];
+  if (destNode) tracks.push(...destNode.stream.getTracks());
+  const combined = new MediaStream(tracks);
+
+  recChunks  = [];
+  recFrames  = 0;
+
+  const mime = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']
     .find(t => MediaRecorder.isTypeSupported(t)) || '';
 
-  mediaRecorder = new MediaRecorder(recStream, mimeType ? { mimeType } : {});
-  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-  mediaRecorder.start();
-  // We won't stop the mediaRecorder itself, just control when we draw frames
-  isRecording = false;
-  statusText.textContent = 'готово — тащи шкалу';
+  mediaRecorder = new MediaRecorder(combined, mime ? { mimeType: mime } : {});
+  mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+  mediaRecorder.start(100); // collect every 100ms
 }
 
-let drawLoop = null;
-let freezeDrawLoop = null;
-
-function startRecordingSession() {
+function startRecSession() {
   if (isRecording) return;
   isRecording = true;
   recDot.classList.add('active');
-  statusText.textContent = 'REC...';
-  drawFrames();
+  if (!isFrozen) statusTxt.textContent = 'REC...';
+  rafDraw();
 }
 
-function stopRecordingSession() {
+function stopRecSession() {
   if (!isRecording) return;
   isRecording = false;
-  recDot.classList.remove('active');
-  statusText.textContent = 'стой — не записывается';
-  if (drawLoop) { cancelAnimationFrame(drawLoop); drawLoop = null; }
+  if (!isFrozen) recDot.classList.remove('active');
+  if (drawRafId) { cancelAnimationFrame(drawRafId); drawRafId = null; }
+  if (!isFrozen) statusTxt.textContent = 'стой — не записывается';
 }
 
-function drawFrames() {
+function rafDraw() {
   if (!isRecording) return;
   recCtx.drawImage(video, 0, 0, recCanvas.width, recCanvas.height);
-  recordedFramesCount++;
-  framesInfo.textContent = 'кадров записано: ' + recordedFramesCount;
-  drawLoop = requestAnimationFrame(drawFrames);
+  recFrames++;
+  framesInfo.textContent = 'кадров записано: ' + recFrames;
+  drawRafId = requestAnimationFrame(rafDraw);
 }
 
-function startFreezeRecord() {
-  // Keep drawing the same frozen frame while frozen
-  isRecording = true;
-  recDot.classList.add('active');
-  statusText.textContent = 'REC FREEZE...';
-  drawFreezeFrames();
-}
-
-function stopFreezeRecord() {
-  isRecording = false;
-  recDot.classList.remove('active');
-  if (freezeDrawLoop) { cancelAnimationFrame(freezeDrawLoop); freezeDrawLoop = null; }
-}
-
-function drawFreezeFrames() {
-  if (!isFrozen) return;
-  recCtx.drawImage(video, 0, 0, recCanvas.width, recCanvas.height);
-  recordedFramesCount++;
-  framesInfo.textContent = 'кадров записано: ' + recordedFramesCount;
-  freezeDrawLoop = requestAnimationFrame(drawFreezeFrames);
-}
-
-// --- DOWNLOAD ---
-btnFinish.addEventListener('click', async () => {
+// ──────────────────────────────────────────────────────────────
+// DOWNLOAD
+// ──────────────────────────────────────────────────────────────
+btnFinish.addEventListener('click', () => {
   if (!mediaRecorder) return;
-  stopRecordingSession();
-  stopFreezeRecord();
+  stopRecSession();
+  stopFreezeAudio();
+  killSource();
   isFrozen = false;
-  freezeOverlay.classList.remove('active');
+  isDragging = false;
+  freezeOvl.classList.remove('active');
+  btnFreeze.classList.remove('active');
+  btnFreeze.textContent = '❄ Заморозить';
+  recDot.classList.remove('active');
+  statusTxt.textContent = 'финализирую...';
 
-  statusText.textContent = 'финализирую...';
   mediaRecorder.stop();
-
   mediaRecorder.onstop = () => {
-    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
+    const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
     a.download = 'easyrytp_' + Date.now() + '.webm';
     a.click();
-    URL.revokeObjectURL(url);
-    statusText.textContent = 'скачано! ↺ новое видео';
-    recDot.classList.remove('active');
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    statusTxt.textContent = 'скачано! ↺ для нового — жми сброс';
   };
 });
 
-// --- RESET ---
+// ──────────────────────────────────────────────────────────────
+// RESET
+// ──────────────────────────────────────────────────────────────
 btnReset.addEventListener('click', () => {
-  stopRecordingSession();
-  stopFreezeRecord();
+  stopRecSession();
+  stopFreezeAudio();
+  killSource();
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-  isFrozen = false;
-  freezeOverlay.classList.remove('active');
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  audioBuffer = null;
+  isFrozen = false; isDragging = false;
+  freezeOvl.classList.remove('active');
   btnFreeze.classList.remove('active');
   btnFreeze.textContent = '❄ Заморозить';
   video.src = '';
   fileInput.value = '';
-  recordedChunks = [];
-  recordedFramesCount = 0;
+  recChunks = []; recFrames = 0;
   framesInfo.textContent = 'кадров записано: 0';
-  playerSection.classList.remove('active');
+  playerSec.classList.remove('active');
   dropZone.style.display = '';
-  statusText.textContent = 'загрузите видео';
+  statusTxt.textContent = 'загрузите видео';
   recDot.classList.remove('active');
-  updateScrubber();
 });
 
-// Prevent video from auto-playing
-video.addEventListener('play', () => { if (!isFrozen) video.pause(); });
+// Don't let video element play on its own
+video.addEventListener('play', () => video.pause());
 </script>
 
 </body>
