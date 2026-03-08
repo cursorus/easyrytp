@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyRYTP</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #0a0a0a;
+–surface: #111;
+–border: #222;
+–accent: #e8ff00;
+–accent2: #ff3c3c;
+–text: #f0f0f0;
+–muted: #555;
+–frozen: #00c8ff;
+}
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Space Mono’, monospace;
+height: 100vh;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+user-select: none;
+}
+
+header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 12px 24px;
+border-bottom: 1px solid var(–border);
+background: #0d0d0d;
+}
+
+.logo {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 28px;
+letter-spacing: 4px;
+color: var(–accent);
+text-shadow: 0 0 20px rgba(232,255,0,0.4);
+}
+
+.logo span { color: var(–accent2); }
+
+.status-bar {
+display: flex;
+gap: 16px;
+align-items: center;
+font-size: 11px;
+color: var(–muted);
+}
+
+.rec-dot {
+width: 8px; height: 8px;
+border-radius: 50%;
+background: var(–accent2);
+display: none;
+animation: pulse 1s infinite;
+}
+.rec-dot.active { display: block; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+#status-text { font-size: 11px; color: var(–muted); }
+
+.main {
+flex: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 16px;
+gap: 16px;
+overflow: hidden;
+}
+
+.drop-zone {
+width: 100%;
+max-width: 800px;
+height: 200px;
+border: 2px dashed var(–border);
+border-radius: 4px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 8px;
+cursor: pointer;
+transition: border-color 0.2s, background 0.2s;
+position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+border-color: var(–accent);
+background: rgba(232,255,0,0.03);
+}
+.drop-zone .icon { font-size: 36px; }
+.drop-zone p { font-size: 13px; color: var(–muted); }
+.drop-zone p span { color: var(–accent); cursor: pointer; }
+#file-input { display: none; }
+
+.player-section {
+display: none;
+flex-direction: column;
+align-items: center;
+gap: 12px;
+width: 100%;
+max-width: 800px;
+}
+.player-section.active { display: flex; }
+
+.video-wrap {
+width: 100%;
+position: relative;
+background: #000;
+border-radius: 4px;
+overflow: hidden;
+border: 1px solid var(–border);
+}
+
+#video {
+width: 100%;
+max-height: 340px;
+display: block;
+object-fit: contain;
+}
+
+.freeze-overlay {
+position: absolute;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+background: rgba(0,200,255,0.08);
+border: 2px solid var(–frozen);
+pointer-events: none;
+}
+.freeze-overlay.active { display: flex; }
+.freeze-label {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 48px;
+letter-spacing: 8px;
+color: var(–frozen);
+text-shadow: 0 0 30px var(–frozen);
+animation: flicker 0.1s infinite;
+}
+@keyframes flicker { 0%,100%{opacity:1} 50%{opacity:0.85} }
+
+/* Controls */
+.controls {
+display: flex;
+align-items: center;
+gap: 12px;
+width: 100%;
+}
+
+.time-display {
+font-size: 11px;
+color: var(–muted);
+white-space: nowrap;
+min-width: 90px;
+text-align: center;
+}
+
+/* Scrubber */
+.scrubber-wrap {
+flex: 1;
+position: relative;
+height: 36px;
+display: flex;
+align-items: center;
+cursor: ew-resize;
+}
+
+.scrubber-track {
+width: 100%;
+height: 6px;
+background: var(–surface);
+border-radius: 3px;
+position: relative;
+border: 1px solid var(–border);
+}
+
+.scrubber-fill {
+height: 100%;
+background: var(–accent);
+border-radius: 3px;
+width: 0%;
+position: relative;
+transition: none;
+}
+
+.scrubber-handle {
+position: absolute;
+top: 50%;
+width: 16px;
+height: 16px;
+background: var(–accent);
+border-radius: 50%;
+transform: translate(-50%, -50%);
+left: 0%;
+box-shadow: 0 0 10px rgba(232,255,0,0.6);
+transition: none;
+}
+
+/* Direction indicator */
+.dir-indicator {
+font-size: 18px;
+min-width: 28px;
+text-align: center;
+color: var(–muted);
+transition: color 0.1s;
+}
+.dir-indicator.fwd { color: var(–accent); }
+.dir-indicator.bwd { color: var(–accent2); }
+
+/* Buttons row */
+.btn-row {
+display: flex;
+gap: 10px;
+align-items: center;
+}
+
+.btn {
+font-family: ‘Space Mono’, monospace;
+font-size: 11px;
+letter-spacing: 1px;
+padding: 8px 16px;
+border: 1px solid var(–border);
+background: var(–surface);
+color: var(–text);
+cursor: pointer;
+border-radius: 2px;
+text-transform: uppercase;
+transition: all 0.15s;
+}
+.btn:hover { border-color: var(–accent); color: var(–accent); }
+
+.btn-freeze {
+border-color: var(–frozen);
+color: var(–frozen);
+}
+.btn-freeze:hover, .btn-freeze.active {
+background: rgba(0,200,255,0.1);
+color: var(–frozen);
+border-color: var(–frozen);
+box-shadow: 0 0 12px rgba(0,200,255,0.3);
+}
+
+.btn-finish {
+border-color: var(–accent);
+color: var(–accent);
+}
+.btn-finish:hover {
+background: rgba(232,255,0,0.08);
+box-shadow: 0 0 12px rgba(232,255,0,0.3);
+}
+
+.btn-reset { color: var(–muted); font-size: 10px; }
+
+/* Recorded frames counter */
+.frames-info {
+font-size: 10px;
+color: var(–muted);
+text-align: center;
+}
+
+/* Speed indicator */
+.speed-meter {
+display: flex;
+gap: 3px;
+align-items: flex-end;
+height: 20px;
+}
+.speed-bar {
+width: 4px;
+background: var(–border);
+border-radius: 1px;
+transition: background 0.1s, height 0.1s;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="logo">Easy<span>R</span>YTP</div>
+  <div class="status-bar">
+    <div class="rec-dot" id="rec-dot"></div>
+    <div id="status-text">загрузите видео</div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Drop zone -->
+  <div class="drop-zone" id="drop-zone">
+    <div class="icon">🎬</div>
+    <p>Перетащите видео сюда или <span onclick="document.getElementById('file-input').click()">выберите файл</span></p>
+    <p style="font-size:10px">MP4, WebM, MOV...</p>
+    <input type="file" id="file-input" accept="video/*">
+  </div>
+
+  <!-- Player -->
+
+  <div class="player-section" id="player-section">
+    <div class="video-wrap">
+      <video id="video" preload="auto"></video>
+      <div class="freeze-overlay" id="freeze-overlay">
+        <div class="freeze-label">ЗАМОРОЖЕНО</div>
+      </div>
+    </div>
+
+```
+<div class="controls">
+  <div class="dir-indicator" id="dir-ind">—</div>
+  <div class="time-display" id="time-display">0.00 / 0.00</div>
+  <div class="scrubber-wrap" id="scrubber-wrap">
+    <div class="scrubber-track">
+      <div class="scrubber-fill" id="scrubber-fill"></div>
+      <div class="scrubber-handle" id="scrubber-handle"></div>
+    </div>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-freeze" id="btn-freeze">❄ Заморозить</button>
+  <button class="btn btn-finish" id="btn-finish">⬇ Скачать запись</button>
+  <button class="btn btn-reset" id="btn-reset">↺ Новое видео</button>
+  <div class="frames-info" id="frames-info">кадров записано: 0</div>
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const playerSection = document.getElementById('player-section');
+const scrubberWrap = document.getElementById('scrubber-wrap');
+const scrubberFill = document.getElementById('scrubber-fill');
+const scrubberHandle = document.getElementById('scrubber-handle');
+const timeDisplay = document.getElementById('time-display');
+const dirInd = document.getElementById('dir-ind');
+const recDot = document.getElementById('rec-dot');
+const statusText = document.getElementById('status-text');
+const freezeOverlay = document.getElementById('freeze-overlay');
+const btnFreeze = document.getElementById('btn-freeze');
+const btnFinish = document.getElementById('btn-finish');
+const btnReset = document.getElementById('btn-reset');
+const framesInfo = document.getElementById('frames-info');
+
+let isDragging = false;
+let isFrozen = false;
+let lastX = 0;
+let lastPercent = 0;
+
+// Recording
+let mediaRecorder = null;
+let recordedChunks = [];
+let offscreen = null;
+let offCtx = null;
+let recCanvas = null;
+let recCtx = null;
+let recStream = null;
+let isRecording = false;
+let animFrameId = null;
+let recordedFramesCount = 0;
+
+// --- FILE LOAD ---
+function loadVideo(file) {
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  video.load();
+  video.addEventListener('loadedmetadata', () => {
+    video.currentTime = 0;
+    video.pause();
+    dropZone.style.display = 'none';
+    playerSection.classList.add('active');
+    statusText.textContent = 'готово — тащи шкалу';
+    updateScrubber();
+    setupRecording();
+  }, { once: true });
+}
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) loadVideo(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadVideo(fileInput.files[0]); });
+
+// --- SCRUBBER ---
+function updateScrubber() {
+  if (!video.duration) return;
+  const pct = (video.currentTime / video.duration) * 100;
+  scrubberFill.style.width = pct + '%';
+  scrubberHandle.style.left = pct + '%';
+  timeDisplay.textContent = fmt(video.currentTime) + ' / ' + fmt(video.duration);
+}
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = (s % 60).toFixed(2).padStart(5, '0');
+  return m + ':' + sec;
+}
+
+scrubberWrap.addEventListener('mousedown', startScrub);
+scrubberWrap.addEventListener('touchstart', e => startScrub(e.touches[0]), { passive: true });
+
+function startScrub(e) {
+  if (isFrozen) return;
+  isDragging = true;
+  lastX = e.clientX;
+  lastPercent = video.currentTime / video.duration;
+  scrubTo(e.clientX);
+  startRecordingSession();
+}
+
+window.addEventListener('mousemove', e => { if (isDragging) scrubContinue(e.clientX); });
+window.addEventListener('touchmove', e => { if (isDragging) scrubContinue(e.touches[0].clientX); }, { passive: true });
+
+window.addEventListener('mouseup', stopScrub);
+window.addEventListener('touchend', stopScrub);
+
+function scrubContinue(x) {
+  if (!isDragging || isFrozen) return;
+  const dx = x - lastX;
+  lastX = x;
+
+  // Direction indicator
+  if (dx > 0) { dirInd.textContent = '▶'; dirInd.className = 'dir-indicator fwd'; }
+  else if (dx < 0) { dirInd.textContent = '◀'; dirInd.className = 'dir-indicator bwd'; }
+  else { dirInd.textContent = '—'; dirInd.className = 'dir-indicator'; }
+
+  scrubTo(x);
+}
+
+function scrubTo(x) {
+  const rect = scrubberWrap.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+  video.currentTime = pct * video.duration;
+  updateScrubber();
+}
+
+function stopScrub() {
+  if (!isDragging) return;
+  isDragging = false;
+  dirInd.textContent = '—';
+  dirInd.className = 'dir-indicator';
+  stopRecordingSession();
+}
+
+// --- FREEZE ---
+btnFreeze.addEventListener('click', () => {
+  if (isFrozen) {
+    isFrozen = false;
+    freezeOverlay.classList.remove('active');
+    btnFreeze.classList.remove('active');
+    btnFreeze.textContent = '❄ Заморозить';
+    statusText.textContent = 'разморожено';
+    stopFreezeRecord();
+  } else {
+    isFrozen = true;
+    freezeOverlay.classList.add('active');
+    btnFreeze.classList.add('active');
+    btnFreeze.textContent = '🔥 Разморозить';
+    statusText.textContent = 'ЗАМОРОЖЕНО';
+    startFreezeRecord();
+  }
+});
+
+// --- RECORDING ---
+function setupRecording() {
+  recCanvas = document.createElement('canvas');
+  recCanvas.width = video.videoWidth || 1280;
+  recCanvas.height = video.videoHeight || 720;
+  recCtx = recCanvas.getContext('2d');
+  recStream = recCanvas.captureStream(30);
+  recordedChunks = [];
+  recordedFramesCount = 0;
+
+  const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4']
+    .find(t => MediaRecorder.isTypeSupported(t)) || '';
+
+  mediaRecorder = new MediaRecorder(recStream, mimeType ? { mimeType } : {});
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+  mediaRecorder.start();
+  // We won't stop the mediaRecorder itself, just control when we draw frames
+  isRecording = false;
+  statusText.textContent = 'готово — тащи шкалу';
+}
+
+let drawLoop = null;
+let freezeDrawLoop = null;
+
+function startRecordingSession() {
+  if (isRecording) return;
+  isRecording = true;
+  recDot.classList.add('active');
+  statusText.textContent = 'REC...';
+  drawFrames();
+}
+
+function stopRecordingSession() {
+  if (!isRecording) return;
+  isRecording = false;
+  recDot.classList.remove('active');
+  statusText.textContent = 'стой — не записывается';
+  if (drawLoop) { cancelAnimationFrame(drawLoop); drawLoop = null; }
+}
+
+function drawFrames() {
+  if (!isRecording) return;
+  recCtx.drawImage(video, 0, 0, recCanvas.width, recCanvas.height);
+  recordedFramesCount++;
+  framesInfo.textContent = 'кадров записано: ' + recordedFramesCount;
+  drawLoop = requestAnimationFrame(drawFrames);
+}
+
+function startFreezeRecord() {
+  // Keep drawing the same frozen frame while frozen
+  isRecording = true;
+  recDot.classList.add('active');
+  statusText.textContent = 'REC FREEZE...';
+  drawFreezeFrames();
+}
+
+function stopFreezeRecord() {
+  isRecording = false;
+  recDot.classList.remove('active');
+  if (freezeDrawLoop) { cancelAnimationFrame(freezeDrawLoop); freezeDrawLoop = null; }
+}
+
+function drawFreezeFrames() {
+  if (!isFrozen) return;
+  recCtx.drawImage(video, 0, 0, recCanvas.width, recCanvas.height);
+  recordedFramesCount++;
+  framesInfo.textContent = 'кадров записано: ' + recordedFramesCount;
+  freezeDrawLoop = requestAnimationFrame(drawFreezeFrames);
+}
+
+// --- DOWNLOAD ---
+btnFinish.addEventListener('click', async () => {
+  if (!mediaRecorder) return;
+  stopRecordingSession();
+  stopFreezeRecord();
+  isFrozen = false;
+  freezeOverlay.classList.remove('active');
+
+  statusText.textContent = 'финализирую...';
+  mediaRecorder.stop();
+
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'easyrytp_' + Date.now() + '.webm';
+    a.click();
+    URL.revokeObjectURL(url);
+    statusText.textContent = 'скачано! ↺ новое видео';
+    recDot.classList.remove('active');
+  };
+});
+
+// --- RESET ---
+btnReset.addEventListener('click', () => {
+  stopRecordingSession();
+  stopFreezeRecord();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  isFrozen = false;
+  freezeOverlay.classList.remove('active');
+  btnFreeze.classList.remove('active');
+  btnFreeze.textContent = '❄ Заморозить';
+  video.src = '';
+  fileInput.value = '';
+  recordedChunks = [];
+  recordedFramesCount = 0;
+  framesInfo.textContent = 'кадров записано: 0';
+  playerSection.classList.remove('active');
+  dropZone.style.display = '';
+  statusText.textContent = 'загрузите видео';
+  recDot.classList.remove('active');
+  updateScrubber();
+});
+
+// Prevent video from auto-playing
+video.addEventListener('play', () => { if (!isFrozen) video.pause(); });
+</script>
+
+</body>
+</html>
